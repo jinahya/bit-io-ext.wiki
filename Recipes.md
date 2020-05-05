@@ -22,7 +22,8 @@ Here comes an example of reading bits from a `ReadableByteChannel`.
 // an eager style.
 try (ReadableByteChannel channel = open()) {
     // uses 1-capacity byte buffer internally.
-    BitInput input = BitInput.of(BufferByteInput.of(channel));
+    ByteInput byteInput = BufferByteInput.of(channel);
+    BitInput bitInput = BitInputAdapter.of(byteInput);
 }
 ```
 

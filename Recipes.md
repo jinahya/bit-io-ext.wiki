@@ -22,19 +22,10 @@ Here comes an example of reading bits from a `ReadableByteChannel`.
 // an eager style.
 try (ReadableByteChannel channel = open()) {
     // uses 1-capacity byte buffer internally.
-    ByteInput byteInput = BufferByteInput.of(channel);
-    BitInput bitInput = BitInputAdapter.of(byteInput);
+    // keeps reading bytes from the channel
+    ByteInput byteInput = BufferByteInput.from(() -> channel);
+    BitInput bitInput = BitInputAdapter.from(() -> byteInput);
 }
-```
-
-And here comes another example of writing bits to a `WritableByteChannel`.
-
-```java
-// a lazy style.
-BitOutput output = new BitOutputAdapter(() -> {
-    return new BufferByteOutput(() -> ByteBuffer.allocate(1)) {
-    }
-});
 ```
 
 [1]: https://javadoc.io/doc/com.github.jinahya/bit-io/latest/com/github/jinahya/bit/io/ArrayByteInput.html

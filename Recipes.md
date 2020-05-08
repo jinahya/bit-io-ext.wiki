@@ -8,7 +8,7 @@ Here comes an example of reading bits from an array of bytes.
 
 ```java
 byte[] array = new byte[5]; // or whatever.
-BitInput input = BitInputAdapter.of(BufferByteInput.of(ByteBuffer.wrap(array)));
+BitInput input = BitInputAdapter.from(BufferByteInput.of(ByteBuffer.wrap(array)));
 boolean value = input.readBoolean(); // the left most bit of array[0]
 ```
 

@@ -25,6 +25,9 @@ try (ReadableByteChannel channel = open()) {
     // keeps reading bytes from the channel
     ByteInput byteInput = BufferByteInput.from(() -> channel);
     BitInput bitInput = BitInputAdapter.from(() -> byteInput);
+    int unsigned13 = bitInput.readUnsignedInt(17);
+    // discards 7 bits so that total number of bits aligns to 3 bytes (24 bits)
+    bitInput.align();
 }
 ```
 

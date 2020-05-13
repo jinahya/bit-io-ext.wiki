@@ -2,7 +2,7 @@
 
 ## How can I use a `byte[]`?
 
-The [`ArrayByteInput`(bit-io)][1] and corresponding [`ArrayByteOutput`(bit-io)][2] class have been removed from this module. Instead, you can use [`BufferByteInput`][3] and [`BufferByteOutput`][4] with the array wrapped as a backing array.
+The [`ArrayByteInput`(bit-io)][1] and the corresponding [`ArrayByteOutput`(bit-io)][2] class have been removed from this module. Instead, you can use [`BufferByteInput`][3] and [`BufferByteOutput`][4] with the array wrapped as a backing array.
 
 Here comes an example of reading bits from an array of bytes.
 

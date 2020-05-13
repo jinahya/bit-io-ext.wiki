@@ -1,5 +1,15 @@
 # Recipes
 
+<!-- markdown-toc start - Don't edit this section. Run M-x markdown-toc-generate-toc again -->
+**Table of Contents**
+
+- [Recipes](#recipes)
+    - [How can I use a `byte[]`?](#how-can-i-use-a-byte)
+    - [How can I continuously read/write bits from/to `(Readable|Writable)ByteChannel`?](#how-can-i-continuously-readwrite-bits-fromto-readablewritablebytechannel)
+
+<!-- markdown-toc end -->
+
+
 ## How can I use a `byte[]`?
 
 The [`ArrayByteInput`(bit-io)][1] class and the corresponding [`ArrayByteOutput`(bit-io)][2] class have been removed from this module. Instead, you can use [`BufferByteInput`][3] and [`BufferByteOutput`][4] with the array wrapped as a backing array.

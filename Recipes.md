@@ -29,7 +29,7 @@ Here comes an example of reading bits from a `ReadableByteChannel`.
 try (ReadableByteChannel channel = open();
      ByteInput byteInput = BufferByteInput.from(() -> channel);
      BitInput bitInput = new BitInputAdapter(() -> byteInput)) {
-    int u17 = bitInput.readUnsignedInt(17);
+    int u17 = bitInput.readUnsignedInt(17); // 8 + 8 + 1
     // discards 7 bits so that total number of bits aligns to 3 bytes (24 bits)
     bitInput.align();
 }

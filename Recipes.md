@@ -14,8 +14,8 @@ Here comes an example of reading bits from an array of bytes.
 
 ```java
 byte[] array = new byte[5]; // or whatever.
-ByteInput byteInput = BufferByteInput.from(ByteBuffer.wrap(array));
-BitInput bitInput = BitInputAdapter.from(byteInput);
+ByteInput byteInput = new BufferByteInput(() -> ByteBuffer.wrap(array));
+BitInput bitInput = new BitInputAdapter(() -> byteInput);
 boolean value = bitInput.readBoolean(); // the left most bit of array[0]
 ```
 
@@ -26,12 +26,9 @@ There is, unfortunately, no way to read/write bytes from/to those interfaces. An
 Here comes an example of reading bits from a `ReadableByteChannel`.
 
 ```java
-// an eager style.
-try (ReadableByteChannel channel = open()) {
-    // uses 1-capacity byte buffer internally.
-    // keeps reading bytes from the channel
-    ByteInput byteInput = BufferByteInput.from(() -> channel);
-    BitInput bitInput = BitInputAdapter.from(() -> byteInput);
+try (ReadableByteChannel channel = open();
+     ByteInput byteInput = BufferByteInput.from(() -> channel);
+     BitInput bitInput = new BitInputAdapter(() -> byteInput)) {
     int u17 = bitInput.readUnsignedInt(17);
     // discards 7 bits so that total number of bits aligns to 3 bytes (24 bits)
     bitInput.align();

@@ -13,9 +13,15 @@ The [`ArrayByteInput`(bit-io)][1] class and the corresponding [`ArrayByteOutput`
 Here comes an example of reading bits from an array of bytes.
 
 ```java
-byte[] array = new byte[5]; // or whatever.
+byte[] array = new byte[2];
+
 BitInput input = BitInputAdapter.of(BufferByteInput.of(ByteBuffer.wrap(array)));
 boolean value = input.readBoolean(); // the left most bit of array[0]
+
+BitInput output = BitOutputAdapter.of(BufferByteOutput.of(ByteBuffer.wrap(array)));
+output.writeUnsignedInt(9, 257); // 1000 0000 1___ ____
+int padded = output.align();     // 1000 0000 1000 0000
+assert padded = 7;
 ```
 
 # How can I continuously read/write bits from/to `(Readable|Writable)ByteChannel`?

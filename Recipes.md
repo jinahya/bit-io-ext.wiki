@@ -14,9 +14,8 @@ Here comes an example of reading bits from an array of bytes.
 
 ```java
 byte[] array = new byte[5]; // or whatever.
-ByteInput byteInput = new BufferByteInput(() -> ByteBuffer.wrap(array));
-BitInput bitInput = new BitInputAdapter(() -> byteInput);
-boolean value = bitInput.readBoolean(); // the left most bit of array[0]
+BitInput input = BitInputAdapter.of(BufferByteInput.of(ByteBuffer.wrap(array)));
+boolean value = input.readBoolean(); // the left most bit of array[0]
 ```
 
 # How can I continuously read/write bits from/to `(Readable|Writable)ByteChannel`?

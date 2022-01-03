@@ -10,7 +10,7 @@
 
 The [`ArrayByteInput`(bit-io)][1] class and the corresponding [`ArrayByteOutput`(bit-io)][2] class have been removed from this module. Instead, you can use [`BufferByteInput`][3] and [`BufferByteOutput`][4] with the array wrapped as a backing array.
 
-Here comes an example of reading bits from an array of bytes.
+Here comes an example of reading/writing bits from/to an array of bytes.
 
 ```java
 byte[] array = new byte[2];
@@ -26,17 +26,17 @@ assert padded = 7;
 
 # How can I continuously read/write bits from/to `(Readable|Writable)ByteChannel`?
 
-There is, unfortunately, no way to read/write bytes from/to those interfaces. An instance of `ByteBuffer`, as you might already know, have to be involved with.
+There is, unfortunately, no way to read/write bytes directly from/to these interfaces. An instance of `ByteBuffer`, as you might already know, have to be involved with.
 
 Here comes an example of reading bits from a `ReadableByteChannel`.
 
 ```java
 try (ReadableByteChannel channel = open();
-     ByteInput byteInput = BufferByteInput.from(() -> channel);
-     BitInput bitInput = new BitInputAdapter(() -> byteInput)) {
+     ByteInput byteInput = BufferByteInput.adapting(channel);
+     BitInput bitInput = BitInputAdapter.of(byteInput)) {
     int u17 = bitInput.readUnsignedInt(17); // 8 + 8 + 1
-    // discards 7 bits so that total number of bits aligns to 3 bytes (24 bits)
-    bitInput.align();
+    int discarded = bitInput.align();
+    assert discarded == 7;
 }
 ```
 

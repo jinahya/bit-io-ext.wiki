@@ -1,1 +1,1 @@
-# Specifications
+# Primitive values

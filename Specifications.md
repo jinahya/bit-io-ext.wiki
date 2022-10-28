@@ -1,21 +1,32 @@
 <!-- markdown-toc start - Don't edit this section. Run M-x markdown-toc-refresh-toc -->
 **Table of Contents**
 
-- [`PrimitiveType`](#primitivetype)
-    - [`NumericType`](#numerictype)
-        - [`IntegratlType`](#integratltype)
-        - [`FloatingPointType`](#floatingpointtype)
-    - [`boolean`](#boolean)
-- [`ReferenceType`](#referencetype)
-    - [`ClassOrInterfaceType`](#classorinterfacetype)
+- [Primitive types](#primitive-types)
+    - [Numeric types](#numeric-types)
+        - [Integral types](#integral-types)
+        - [Floating-point types](#floating-point-types)
+        - [Predefined schemes](#predefined-schemes)
+            - [Zero values.](#zero-values)
+            - [Infinities](#infinities)
+            - [Subnormal values](#subnormal-values)
+            - [NaNs](#nans)
+                - [Ignoring the sign bit](#ignoring-the-sign-bit)
+    - [boolean](#boolean)
+- [Reference types](#reference-types)
+    - [Class or Interface types](#class-or-interface-types)
+        - [Predefined schemes](#predefined-schemes-1)
+            - [String values](#string-values)
+                - [Compresses ASCII](#compresses-ascii)
+                - [Compresses UTF-8](#compresses-utf-8)
+    - [Array types](#array-types)
 
 <!-- markdown-toc end -->
 
-# `PrimitiveType`
+# Primitive types
 
-## `NumericType`
+## Numeric types
 
-### `IntegralType`
+### Integral types
 
 All integral types, except the `char` type, are processed differently depending on the `unsigned` flag.
 
@@ -45,7 +56,7 @@ written    | unsigned | size | bit sequence (read)     | notes
 
 The bit sequence for the `char` type is same as that of other integral types as if the `unsigned` is `true`.
 
-### `FloatingPointType`
+### Floating-point types
 
 For floating-point types, namely the `float` type and the `double` type, the *exponent* part and *significand* part are
 processed separately.
@@ -58,10 +69,10 @@ From a integral representation of each type, the bit sequence is as follows,
 
 The minimum/maximum number of bits for each part are specified in the following table.
 
-type | min `E` | max `E` | min `S` | max `S` |notes
----------|-----|---------|---------|---------|-----
-`float`  | `1` | `8`     | `1`     | `23`    |
-`double` | `1` | `11`    | `1`     | `52`    |
+type     | min `E` | max `E` | min `S` | max `S` |notes
+---------|---------|---------|---------|---------|-----
+`float`  | `1`     | `8`     | `1`     | `23`    |
+`double` | `1`     | `11`    | `1`     | `52`    |
 
 ### Predefined schemes
 
@@ -69,61 +80,104 @@ As set of predefined schemes are defined, especially for efficiency.
 
 #### Zero values.
 
-The `1`-bit sequence for signaling positive or negative *zero* values. See [FloatWriter.CompressedZero]
+The `1`-bit sequence for signaling positive *zero* or negative *zero*. See [FloatWriter.CompressedZero]
 and [FloatReader.CompressedZero].
 
-written | bit sequence (read)                             | notes
---------|-------------------------------------------------|-------
-`0...`  | `0` (`0b0__00000000__0000000000000000_0000000`) |
-`1...`  | `1` (`0b1__00000000__0000000000000000_0000000`) |
+written | bit sequence (read)               | notes
+--------|-----------------------------------|--------
+`0...`  | `0` (`0b0__00000000__000...`)     |
+`1...`  | `1` (`0b1__00000000_000__000...`) | `double`
 
 #### Infinities
 
 The `1`-bit sequence for signaling positive *Infinity* or negative *Infinity*. See [FloatWriter.CompressedInfinity]
 and [FloatReader.CompressedInfinity].
 
-written | bit sequence (read)                             | notes
---------|-------------------------------------------------|-------
-`0...`  | `0` (`0b0__11111111__0000000000000000_0000000`) |
-`1...`  | `1` (`0b1__11111111__0000000000000000_0000000`) |
+written | bit sequence (read)               | notes
+--------|-----------------------------------|--------
+`0...`  | `0` (`0b0__11111111__000...`)     |
+`1...`  | `1` (`0b1__11111111_111__000...`) | `double`
 
 #### Subnormal values
 
 The `S` bit(s) plus `1` (sign) bit sequence for subnormal values. The `LmSboS`(`left-most-S-bit-of-significand`) bits
 should be evaluated as a non-zero value. See [FloatWriter.CompressedSubnormal] and [FloatReader.CompressedSubnormal].
 
-written                  | bit sequence (read)                      | notes
--------------------------|------------------------------------------|-------
-`0b0_..._<significand>`  | `0<LmSboS>` (`0b0__00000000__<LmSboS>`)  |
-`0b1_..._<significand>`  | `1<LmSboS>` (`0b1__00000000__<LmSboS>)`  |
+written                  | bit sequence (read)                        | notes
+-------------------------|--------------------------------------------|--------
+`0b0_..._<significand>`  | `0<LmSboS>` (`0b0__00000000__<LmSboS>`)    |
+`0b1_..._<significand>`  | `1<LmSboS>` (`0b1__00000000_000_<LmSboS>)` | `double`
 
 #### NaNs
 
 The `S` bit(s) plus `1` (sign) bit sequence for subnormal values. The `LmSboS`(`left-most-S-bits-of-significand`) bits
 should be evaluated as a non-zero value. See [FloatWriter.CompressedNaN] and [FloatReader.CompressedNaN].
 
-written                  | `significandSize` | bit sequence (read)                     | notes
--------------------------|-------------------|-----------------------------------------|-------
-`0b0_..._<significand>`  | `S`               | `0<LmSboS>` (`0b0__11111111__<LmSboS>`) |
-`0b1_..._<significand>`  | `S`               | `1<LmSboS>` (`0b1__11111111__<LmSboS>)` |
-`Float.NaN`              | `1`               | `01` (`0b0__11111111__1000...`)         |
-`Double.NaN`             | `1`               | `01` (`0b0__11111111_111__1000...`)     |
+written                  | `S` | bit sequence (read)                     | notes
+-------------------------|-----|-----------------------------------------|-------
+`0b0_..._<significand>`  | `S` | `0<LmSboS>` (`0b0__11111111__<LmSboS>`) |
+`0b1_..._<significand>`  | `S` | `1<LmSboS>` (`0b1__11111111__<LmSboS>)` |
+`Float.NaN`              | `1` | `01` (`0b0__11111111__1000...`)         |
+`Double.NaN`             | `1` | `01` (`0b0__11111111_111__1000...`)     |
 
-## `boolean`
+##### Ignoring the sign bit
+
+`(Float|Double)(Reader|Writer).CompressedNaN` classes has a property for controlling reading/writing the sign bit.
+
+```java
+new FloatReader.CompressedNaN(significandSize).significandOnly(true);
+new DobuleWriter.CompressedNaN(significandSize).significandOnly(false); // default
+```
+
+## boolean
 
 Only `1` bit is used for `boolean` values, `0b0` for `false` values and `0b1` for `true` values.
 
-type      | size | notes
-----------|------|------------------------------------
-`boolean` | `1`  | `0b0` for `false`, `0b1` for `true`
+written | bit sequence (read) | notes
+--------|---------------------|-------
+`false` | `0b0` (`false`)     | 
+`true`  | `0b1` (`true`)      |
 
-# `ReferenceType`
+# Reference types
 
-## `ClassOrInterfaceType`
+## Class or Interface types
 
-You can use `BitReader<T>` and/or `BitWriter<T>` for reading/writing reference types.
+You can use `BitReader<T>` and/or `BitWriter<T>`, which each defines single method, for reading/writing reference types.
 
-## `ArrayType`
+```java
+class User {
+    String name;
+    int age;
+}
+
+class UserProcessor implements BitReader<User>, BitWriter<User> {
+
+    @Override public User read(BitInput input) throws IOException {
+        User value = new User();
+        value.name = nameReader.read(input);
+        value.age = input.readInt(true, 7); // 0 - 127
+        return value;
+    }
+
+    @Override public void write(BitOutput output, User value) throws IOException {
+        nameWriter.write(output, value.name);
+        output.writeInt(true, 7, value.age);
+    }
+
+    BitReader<String> nameReader = StringReader.compressedAscii(true);
+    BitWriterr<String> nameWriter = StringWriter.compressedAscii(true);
+}
+```
+
+### Predefined schemes
+
+#### String values
+
+##### Compresses ASCII
+
+##### Compresses UTF-8
+
+## Array types
 
 
 [Byte.SIZE]: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Byte.html#SIZE

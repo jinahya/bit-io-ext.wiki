@@ -122,7 +122,7 @@ written                  | `S` | bit sequence (read)                     | notes
 
 ##### Ignoring the sign bit
 
-`(Float|Double)(Reader|Writer).CompressedNaN` classes has a property for controlling reading/writing the sign bit.
+Each `(Float|Double)(Reader|Writer).CompressedNaN` class has a property for controlling reading/writing the sign bit.
 
 ```java
 new FloatReader.CompressedNaN(significandSize).significandOnly(true);

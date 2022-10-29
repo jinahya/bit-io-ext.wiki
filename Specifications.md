@@ -126,7 +126,7 @@ Each `(Float|Double)(Reader|Writer).CompressedNaN` class has a property for cont
 
 ```java
 new FloatReader.CompressedNaN(significandSize).significandOnly(true);
-new DobuleWriter.CompressedNaN(significandSize).significandOnly(false); // default
+        new DobuleWriter.CompressedNaN(significandSize).significandOnly(false); // default
 ```
 
 ## boolean
@@ -135,7 +135,7 @@ Only `1` bit is used for `boolean` values, `0b0` for `false` values and `0b1` fo
 
 written | bit sequence (read) | notes
 --------|---------------------|-------
-`false` | `0b0` (`false`)     | 
+`false` | `0b0` (`false`)     |
 `true`  | `0b1` (`true`)      |
 
 # Reference types
@@ -152,14 +152,16 @@ class User {
 
 class UserProcessor implements BitReader<User>, BitWriter<User> {
 
-    @Override public User read(BitInput input) throws IOException {
+    @Override
+    public User read(BitInput input) throws IOException {
         User value = new User();
         value.name = nameReader.read(input);
         value.age = input.readInt(true, 7); // 0 - 127
         return value;
     }
 
-    @Override public void write(BitOutput output, User value) throws IOException {
+    @Override
+    public void write(BitOutput output, User value) throws IOException {
         nameWriter.write(output, value.name);
         output.writeInt(true, 7, value.age);
     }
@@ -171,14 +173,19 @@ class UserProcessor implements BitReader<User>, BitWriter<User> {
 
 ### Predefined schemes
 
-#### String values
+#### Compressed ASCII (87%, approximately)
 
-##### Compresses ASCII
+For writing/reading US-ASCII `String`s in a compressed manner.
 
-##### Compresses UTF-8
+##### Printable only (85%, approximately)
+
+For writing/reading `String` values of *printable*(`[0x20..0x7E]`) characters in a compressed manner.
+
+#### Compressed UTF-8 (72%, approximately)
+
+For writing/reading `String` values of `UTF-8` bytes in a compressed manner.
 
 ## Array types
-
 
 [Byte.SIZE]: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Byte.html#SIZE
 

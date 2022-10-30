@@ -126,7 +126,7 @@ Each `(Float|Double)(Reader|Writer).CompressedNaN` class has a property for cont
 
 ```java
 new FloatReader.CompressedNaN(significandSize).significandOnly(true);
-        new DobuleWriter.CompressedNaN(significandSize).significandOnly(false); // default
+new DobuleWriter.CompressedNaN(significandSize).significandOnly(false); // default
 ```
 
 ## boolean
@@ -146,14 +146,16 @@ You can use `BitReader<T>` and/or `BitWriter<T>`, which each defines single meth
 
 ```java
 class User {
-    String name;
-    int age;
+
+    @NotNull String name;
+
+    @Max(127) @PositiveOrZero int age;
 }
 
 class UserProcessor implements BitReader<User>, BitWriter<User> {
 
     @Override
-    public User read(BitInput input) throws IOException {
+    public User read(BitInput input) throws IOException { // BitReader<User>
         User value = new User();
         value.name = nameReader.read(input);
         value.age = input.readInt(true, 7); // 0 - 127
@@ -161,13 +163,13 @@ class UserProcessor implements BitReader<User>, BitWriter<User> {
     }
 
     @Override
-    public void write(BitOutput output, User value) throws IOException {
+    public void write(BitOutput output, User value) throws IOException { // BitWriter<User>
         nameWriter.write(output, value.name);
         output.writeInt(true, 7, value.age);
     }
 
-    BitReader<String> nameReader = StringReader.compressedAscii(true);
-    BitWriterr<String> nameWriter = StringWriter.compressedAscii(true);
+    BitReader<String> nameReader = StringReader.compressedUtf8();
+    BitWriter<String> nameWriter = StringWriter.compressedUtf8();
 }
 ```
 
@@ -186,6 +188,21 @@ For writing/reading `String` values of *printable*(`[0x20..0x7E]`) characters in
 For writing/reading `String` values of `UTF-8` bytes in a compressed manner.
 
 ## Array types
+
+### Primitive arrays
+
+#### ByteArray(Reader|Writer)
+
+A reader/writer for reading/writing `byte[]` values which each is a base reader/writer for `String(Reader|Writer)`. 
+
+### `T[]`
+
+No classes are bundled for reading/writing generic arrays.
+
+### `List<T>`
+
+See [ListReader], [ListWriter].
+
 
 [Byte.SIZE]: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Byte.html#SIZE
 

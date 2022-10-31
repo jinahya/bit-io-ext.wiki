@@ -2,7 +2,10 @@
 **Table of Contents**
 
 - [How can I read/write non-primitive values?](#how-can-i-readwrite-non-primitive-values)
-- [How can I use bigger buffer for reading/writing bits from/to `(Readable|Writable)ByteChannel`?](#how-can-i-use-bigger-buffer-for-readingwriting-bits-fromto-readablewritablebytechannel)
+- [How can I read/write bits from/to `(In|Out)putStream`s?](#how-can-i-readwrite-bits-fromto-inoutputstreams)
+- [How can I read/write bits from/to `byte[]`s?](#how-can-i-readwrite-bits-fromto-bytes)
+- [How can I read/write `byte[]` values?](#how-can-i-readwrite-byte-values)
+- [How can I read/write bits from/to `(Readable|Writable)ByteChannel`s?](#how-can-i-readwrite-bits-fromto-readablewritablebytechannels)
     - [Writing to `WritableByteChannel` using bigger buffer](#writing-to-writablebytechannel-using-bigger-buffer)
     - [Reading from `ReadableByteChannel` using bigger buffer](#reading-from-readablebytechannel-using-bigger-buffer)
 
@@ -41,11 +44,64 @@ class UserProcessor implements BitReader<User>, BitWriter<User> {
 }
 ```
 
-# How can I use bigger buffer for reading/writing bits from/to `(Readable|Writable)ByteChannel`?
+Now you can write/read using the processor.
 
-You might have been noticed that the `ChannelByte(Input|Output)` classes use a `ByteBuffer` whose *capacity* is `1`.
+```java
+BitOutput output = ;
+output.writeObject(new UserProcessor(), new User("Jane", 19));
 
-You can make your own `Byte(Reader|Writer)` which uses bigger `ByteBuffer`.
+BitInput input = ;
+var user = input.readObject(new UserProcessor());
+
+assert "Jane".equals(user.name);
+assert user.name = 19;
+```
+
+# How can I read/write bits from/to `(In|Out)putStream`s?
+
+Here come how to read bits from a `File`.
+
+```java
+try(InputStream stream = new FileInputStream("file")) {
+    BitInput input = BitInputFactory.from(stream);
+    // read bits here
+    input.align(1);
+}
+```
+
+Here comes how to write bits to a (connected) `Socket`.
+
+```java
+try(Socket socket = connect()) {
+    BitOutput output = BitOutputFactory.from(socket.getOutputStream());
+    // write bits here!
+    output.align(1);
+}
+```
+
+# How can I read/write bits from/to `byte[]`s?
+
+You can use the [ByteArrayInputStream] and/or the [ByteArrayOutputStream].
+
+# How can I read/write `byte[]` values?
+
+There are a reader and a writer for reading/writing `byte[]` values.
+
+```java
+BitWriter<byte[]> writer = new ByteArrayWriter(Byte.SIZE);
+BitOutput output = ;
+output.writeObject(writer, new byte[0]);
+
+BitReader<byte[]> reader = new ByteArrayReader(Byte.SIZE);
+BitInput input = ;
+byte[] value = input.readObject(reader);
+```
+
+# How can I read/write bits from/to `(Readable|Writable)ByteChannel`s?
+
+You can use `ChannelByte(Input|Output)` for reading/writing bits from `(Readable|Writable)ByteChannel`s.
+
+In case you have noticed that the those classes use a `ByteBuffer` whose *capacity* is `1`, you can make your own `Byte(Reader|Writer)` which uses a bigger `ByteBuffer`.
 
 ## Writing to `WritableByteChannel` using bigger buffer
 
@@ -73,13 +129,12 @@ try (var channel = openChannelToWrite()) {
         @Override
         public void write(final int value) throws IOException {
             if (!buffer.hasRemaining()) { // the buffer is full
-                buffer.flip();
-                while (buffer.position() == 0) { // single space is enough
+                for (buffer.flip(); buffer.position() == 0; ) { // single space is enough
                     channel.write(buffer);
                 }
                 buffer.compact();
             }
-            super.write(value);
+            super.write(value); // put next octet to the buffer
         }
     };
 }
@@ -113,13 +168,14 @@ try (var channel = openChannelToRead()) {
         @Override
         public int read() throws IOException {
             if (!buffer.hasRemaining()) {
-                buffer.clear();
-                while (buffer.position() == 0) {
-                    channel.read(buffer);
+                for (buffer.clear(); buffer.position() == 0; ) { // single byte should be enough
+                    if (channel.read(buffer) == -1) {
+                        throw new EOFException("reached to an end");
+                    }
                 }
                 buffer.flip();
             }
-            return super.read();
+            return super.read(); // get next octet from the buffer
         }
     };
     final var bitInput = new ByteInputAdapter(byteInput);
@@ -127,6 +183,9 @@ try (var channel = openChannelToRead()) {
     final var discarded = bitInput.align(1);
 }
 ```
+
+[ByteArrayInputStream]: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/ByteArrayInputStream.html
+[ByteArrayOutputStream]: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/ByteArrayOutputStream.html
 
 [1]: https://javadoc.io/doc/com.github.jinahya/bit-io/latest/com/github/jinahya/bit/io/ArrayByteInput.html
 [2]: https://javadoc.io/doc/com.github.jinahya/bit-io/latest/com/github/jinahya/bit/io/ArrayByteOutput.html

@@ -195,6 +195,30 @@ For writing/reading `String` values of `UTF-8` bytes in a compressed manner.
 
 ## Array types
 
+### Compressed count
+
+A schema is used, internally, for reading/writing the number of elements of an array or a collection whose bit sequence is as following.
+
+#### Equal to `0`
+
+written  | bit sequence | read | notes
+---------|--------------|------|-------
+`0`      | `0`          | `0`  | 1 bit
+
+#### Less than `65536`
+
+ written | bit sequence                 | read    | notes
+---------|------------------------------|---------|-------
+`1`      | `1_1_0001_0`                 | `1`     | 8 bits
+`65535`  | `1_1_1111_11111111_11111111` | `65535` | 22 bits
+
+#### Greater than or equal to `65536`
+
+ written     | bit sequence                              | read          | notes
+-------------|-------------------------------------------|---------------|-------
+`65536`      | `1_0_00000000_00000001_00000000_00000000` | `1`           | 34 bits
+`0x7FFFFFFF` | `1_0_01111111_11111111_11111111_11111111` | `0x7FFFFFFFF` | 34 bits
+
 ### Primitive arrays
 
 #### ByteArray(Reader|Writer)

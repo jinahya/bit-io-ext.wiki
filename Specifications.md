@@ -197,27 +197,47 @@ For writing/reading `String` values of `UTF-8` bytes in a compressed manner.
 
 ### Compressed count
 
-A schema is used, internally, for reading/writing the number of elements of an array or a collection whose bit sequence is as following.
+A scheme is used, internally, for reading/writing the number of elements of an array or a collection whose bit sequence is as following.
 
 #### Equal to `0`
 
+* 1-bit of `1` for denoting a zero count
+
 written  | bit sequence | read | notes
 ---------|--------------|------|-------
-`0`      | `0`          | `0`  | 1 bit
+`0`      | `1`          | `0`  | 1 bit
 
-#### Less than `65536`
+#### Less than or equal to `65536`
+
+* 1-bit(`0`) for denoting a non-zero value
+* 1-bit(`1`) for denoting a compressed value
+* 4-bits of required number of bits minus 1 for the count value minus 1
+* previously written value plus 1 bit(s) for the count value minus 1
 
  written | bit sequence                 | read    | notes
 ---------|------------------------------|---------|-------
-`1`      | `1_1_0001_0`                 | `1`     | 8 bits
-`65535`  | `1_1_1111_11111111_11111111` | `65535` | 22 bits
+`1`      | `0_1_0000_0`                 | `1`     | 7 bits, total
+`2`      | `0_1_0000_1`                 | `2`     | 7 bits, total
+`3`      | `0_1_0001_10`                | `3`     | 8 bits, total
+`4`      | `0_1_0001_11`                | `4`     | 8 bits, total
+`5`      | `0_1_0010_100`               | `5`     | 9 bits, total
+`6`      | `0_1_0010_101`               | `6`     | 9 bits, total
+`7`      | `0_1_0010_110`               | `7`     | 9 bits, total
+`8`      | `0_1_0010_111`               | `8`     | 9 bits, total
+`9`      | `0_1_0011_1000`              | `9`     | 10 bits, total
+`65535`  | `0_1_1111_11111111_11111110` | `65535` | 22 bits, total
+`65536`  | `0_1_1111_11111111_11111111` | `65536` | 22 bits, total
 
-#### Greater than or equal to `65536`
+#### Greater than `65536`
+
+* 1-bit of `0` for denoting a non-zero count
+* 1-bit of `0` for denoting an uncompressed count
+* 31-bit unsigned int for the count value.
 
  written     | bit sequence                              | read          | notes
 -------------|-------------------------------------------|---------------|-------
-`65536`      | `1_0_00000000_00000001_00000000_00000000` | `1`           | 34 bits
-`0x7FFFFFFF` | `1_0_01111111_11111111_11111111_11111111` | `0x7FFFFFFFF` | 34 bits
+`65537`      | `0_0__0000000_00000001_00000000_00000000` | `65537`       | 33 bits
+`0x7FFFFFFF` | `0_0__1111111_11111111_11111111_11111111` | `0x7FFFFFFFF` | 33 bits
 
 ### Primitive arrays
 

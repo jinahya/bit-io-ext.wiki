@@ -24,7 +24,7 @@
         - [Primitive arrays](#primitive-arrays)
             - [ByteArray(Reader|Writer)](#bytearrayreaderwriter)
         - [`T[]`](#t)
-        - [`List<T>`](#listt)
+    - [`List<T>`](#listt)
 
 <!-- markdown-toc end -->
 

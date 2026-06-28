@@ -1,193 +1,131 @@
-<!-- markdown-toc start - Don't edit this section. Run M-x markdown-toc-refresh-toc -->
-**Table of Contents**
+# Recipes
 
-- [How can I read/write non-primitive values?](#how-can-i-readwrite-non-primitive-values)
-- [How can I read/write bits from/to `(In|Out)putStream`s?](#how-can-i-readwrite-bits-fromto-inoutputstreams)
-- [How can I read/write bits from/to `byte[]`s?](#how-can-i-readwrite-bits-fromto-bytes)
-- [How can I read/write `byte[]` values?](#how-can-i-readwrite-byte-values)
-- [How can I read/write bits from/to `(Readable|Writable)ByteChannel`s?](#how-can-i-readwrite-bits-fromto-readablewritablebytechannels)
-    - [Writing to `WritableByteChannel` using bigger buffer](#writing-to-writablebytechannel-using-bigger-buffer)
-    - [Reading from `ReadableByteChannel` using bigger buffer](#reading-from-readablebytechannel-using-bigger-buffer)
+## Add the dependency
 
-<!-- markdown-toc end -->
+Use the latest published version from
+[Maven Central](https://central.sonatype.com/artifact/io.github.jinahya/bit-io-ext).
 
-# How can I read/write non-primitive values?
-
-You can use your own `Bit(Reader|Writer)<T>`.
-
-```java
-class User {
-
-    @NotNull String name;
-
-    @Max(127) @PositiveOrZero int age;
-}
-
-class UserProcessor implements BitReader<User>, BitWriter<User> {
-
-    @Override
-    public User read(BitInput input) throws IOException { // BitReader<User>
-        var value = new User();
-        value.name = nameReader.read(input);
-        value.age = input.readInt(true, 7); // 0 - 127
-        return value;
-    }
-
-    @Override
-    public void write(BitOutput output, User value) throws IOException { // BitWriter<User>
-        nameWriter.write(output, value.name);
-        output.writeInt(true, 7, value.age);
-    }
-
-    BitReader<String> nameReader = StringReader.compressedUtf8();
-    BitWriter<String> nameWriter = StringWriter.compressedUtf8();
-}
+```xml
+<dependency>
+    <groupId>io.github.jinahya</groupId>
+    <artifactId>bit-io-ext</artifactId>
+    <version>VERSION</version>
+</dependency>
 ```
 
-Now you can write/read using the processor.
-
-```java
-BitOutput output = ;
-output.writeObject(new UserProcessor(), new User("Jane", 19));
-
-BitInput input = ;
-var user = input.readObject(new UserProcessor());
-
-assert "Jane".equals(user.name);
-assert user.name = 19;
+```groovy
+implementation 'io.github.jinahya:bit-io-ext:VERSION'
 ```
 
-# How can I read/write bits from/to `(In|Out)putStream`s?
+The extension depends on `bit-io`; Maven and Gradle resolve that dependency
+transitively.
 
-Here come how to read bits from a `File`.
-
-```java
-try(InputStream stream = new FileInputStream("file")) {
-    BitInput input = BitInputFactory.from(stream);
-    // read bits here
-    input.align(1);
-}
-```
-
-Here comes how to write bits to a (connected) `Socket`.
+## Write and read an RFC 9562 UUID
 
 ```java
-try(Socket socket = connect()) {
-    BitOutput output = BitOutputFactory.from(socket.getOutputStream());
-    // write bits here!
-    output.align(1);
-}
+import com.github.jinahya.bit.io.BitInput;
+import com.github.jinahya.bit.io.BitInputs;
+import com.github.jinahya.bit.io.BitOutput;
+import com.github.jinahya.bit.io.BitOutputs;
+import io.github.jinahya.bit.io.ext.miscellaneous.UuidRfc9562;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.UUID;
+
+final UUID value = UUID.fromString("01234567-89ab-cdef-0123-456789abcdef");
+
+final ByteArrayOutputStream baos = new ByteArrayOutputStream();
+final BitOutput output = BitOutputs.from(baos);
+output.writeObject(UuidRfc9562.INSTANCE, value);
+output.align(1);
+
+final byte[] encoded = baos.toByteArray();
+
+final BitInput input = BitInputs.from(new ByteArrayInputStream(encoded));
+final UUID decoded = input.readObject(UuidRfc9562.INSTANCE);
+input.align(1);
 ```
 
-# How can I read/write bits from/to `byte[]`s?
+Expected bytes:
 
-You can use the [ByteArrayInputStream] and/or the [ByteArrayOutputStream].
+```text
+01 23 45 67 89 AB CD EF 01 23 45 67 89 AB CD EF
+```
 
-# How can I read/write `byte[]` values?
-
-There are a reader and a writer for reading/writing `byte[]` values.
+## Write and read a Microsoft GUID
 
 ```java
-BitWriter<byte[]> writer = new ByteArrayWriter(Byte.SIZE);
-BitOutput output = ;
-output.writeObject(writer, new byte[0]);
+import io.github.jinahya.bit.io.ext.miscellaneous.MicrosoftGuid;
 
-BitReader<byte[]> reader = new ByteArrayReader(Byte.SIZE);
-BitInput input = ;
-byte[] value = input.readObject(reader);
+final UUID value = UUID.fromString("01234567-89ab-cdef-0123-456789abcdef");
+
+output.writeObject(MicrosoftGuid.INSTANCE, value);
+output.align(1);
+
+final UUID decoded = input.readObject(MicrosoftGuid.INSTANCE);
+input.align(1);
 ```
 
-# How can I read/write bits from/to `(Readable|Writable)ByteChannel`s?
+Expected stream bytes:
 
-You can use `ChannelByte(Input|Output)` for reading/writing bits from `(Readable|Writable)ByteChannel`s.
+```text
+67 45 23 01 AB 89 EF CD 01 23 45 67 89 AB CD EF
+```
 
-In case you have noticed that the those classes use a `ByteBuffer` whose *capacity* is `1`, you can make your own `Byte(Reader|Writer)` which uses a bigger `ByteBuffer`.
+Use this codec for binary GUID fields used by many Microsoft-oriented file
+formats and protocols. Do not use it for the canonical text form of a UUID.
 
-## Writing to `WritableByteChannel` using bigger buffer
+## Work with GUID bytes directly
 
-Let's start with a channel to write.
+`MicrosoftGuidBytes.INSTANCE` reads and writes `byte[]` values. The Java-side
+array is always in RFC 9562 canonical order; the codec reverses the first three
+fields only at the I/O boundary.
 
 ```java
-try (var channel = openChannelToWrite()) {
-}
+import io.github.jinahya.bit.io.ext.miscellaneous.MicrosoftGuidBytes;
+
+final byte[] canonical = {
+        0x01, 0x23, 0x45, 0x67,
+        (byte) 0x89, (byte) 0xAB,
+        (byte) 0xCD, (byte) 0xEF,
+        0x01, 0x23,
+        0x45, 0x67, (byte) 0x89, (byte) 0xAB, (byte) 0xCD, (byte) 0xEF
+};
+
+output.writeObject(MicrosoftGuidBytes.INSTANCE, canonical);
+output.align(1);
+
+final byte[] back = input.readObject(MicrosoftGuidBytes.INSTANCE);
 ```
 
-Now you want to use a buffer whose *capacity* is greater than `1`.
+The array length must be `MicrosoftGuidBytes.LENGTH`, which is 16.
+
+## Map an existing reader
+
+Use a mapped reader when the binary representation already has a reader and
+the domain type is a pure conversion from that value.
 
 ```java
-try (var channel = openChannelToWrite()) {
-    final var buffer = ByteBuffer.allocate(2); // right?
-}
+final BitReader<Integer> threeBitInteger = input -> input.readInt(true, 3);
+final BitReader<String> labelReader =
+        ExtendedFilterBitReader.mapping(threeBitInteger, value -> "level-" + value);
+
+final String label = input.readObject(labelReader);
 ```
 
-Now you can use the `BufferByteOutput` whose `write(int)` method is overridden to write the buffer's content to the `channel` when it gets full.
+## Map an existing writer
+
+Use a mapped writer when the domain type can be converted before delegation.
 
 ```java
-try (var channel = openChannelToWrite()) {
-    final var buffer = ByteBuffer.allocate(2);
-    final var byteOutput = new BufferByteOutput(buffer) {
-        @Override
-        public void write(final int value) throws IOException {
-            if (!buffer.hasRemaining()) { // the buffer is full
-                for (buffer.flip(); buffer.position() == 0; ) { // single space is enough
-                    channel.write(buffer);
-                }
-                buffer.compact();
-            }
-            super.write(value); // put next octet to the buffer
-        }
-    };
-}
+final BitWriter<Integer> threeBitInteger =
+        (output, value) -> output.writeInt(true, 3, value);
+final BitWriter<String> lengthWriter =
+        ExtendedFilterBitWriter.mapping(threeBitInteger, String::length);
+
+output.writeObject(lengthWriter, "abcd");
 ```
 
-Now you can write bits to a `BitOutput` which writes bytes to the `byteOutput` we just created.
-
-```java
-    final var bitOutput = new ByteOutputAdapter(byteOutput);
-    // write some bits here!
-    final var padded = bitOutput.align(1); // pads zero bits to align 8-bits
-```
-
-And here comes the most import part of draining all remaining bytes in the `buffer` to the `channel`.
-
-```java
-    for (buffer.flip(); buffer.hasRemaining(); ) {
-        channel.write(buffer);
-    }
-```
-
-## Reading from `ReadableByteChannel` using bigger buffer
-
-Using bigger buffer for reading bits has same manner with that of writing.
-
-```java
-try (var channel = openChannelToRead()) {
-    final var buffer = ByteBuffer.allocate(2);
-    buffer.position(buffer.capacity()); // important! the buffer needs to be filled first!
-    final var byteInput = new BufferByteInput(buffer) {
-        @Override
-        public int read() throws IOException {
-            if (!buffer.hasRemaining()) {
-                for (buffer.clear(); buffer.position() == 0; ) { // single byte should be enough
-                    if (channel.read(buffer) == -1) {
-                        throw new EOFException("reached to an end");
-                    }
-                }
-                buffer.flip();
-            }
-            return super.read(); // get next octet from the buffer
-        }
-    };
-    final var bitInput = new ByteInputAdapter(byteInput);
-    // read some bits here
-    final var discarded = bitInput.align(1);
-}
-```
-
-[ByteArrayInputStream]: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/ByteArrayInputStream.html
-[ByteArrayOutputStream]: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/ByteArrayOutputStream.html
-
-[1]: https://javadoc.io/doc/com.github.jinahya/bit-io/latest/com/github/jinahya/bit/io/ArrayByteInput.html
-[2]: https://javadoc.io/doc/com.github.jinahya/bit-io/latest/com/github/jinahya/bit/io/ArrayByteOutput.html
-[3]: https://javadoc.io/static/com.github.jinahya/bit-io2/0.0.1/index.html?com/github/jinahya/bit/io/ArrayByteInput.html
-[4]: https://javadoc.io/static/com.github.jinahya/bit-io2/0.0.1/index.html?com/github/jinahya/bit/io/ArrayByteOutput.html
+The writer above emits the integer `4` using three bits. Validate mapped values
+before writing when the delegate has a bounded range.
